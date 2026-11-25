@@ -214,6 +214,30 @@ void RingConnection::processFrame(const RingProtocol::Frame &frame) {
     case 0xFF:
       reason = "Неверная CRC";
       break;
+    case 0x0605: {
+      // 24-битные знаковые отсчёты, little-endian, по 3 байта.
+      qsizetype count = p.size() / 3;
+
+      for (qsizetype i = 0; i + 2 < p.size(); i += 3) {
+        quint32 raw = quint32(quint8(p.at(i))) |
+                      (quint32(quint8(p.at(i + 1))) << 8) |
+                      (quint32(quint8(p.at(i + 2))) << 16);
+
+        qint32 sample = qint32(raw);
+        if (raw & 0x00800000u)
+          sample |= qint32(0xFF000000u); // знаковое расширение
+
+        emit ecgSampleReceived(sample);
+      }
+
+      if (p.size() % 3 != 0) {
+        emit logMessage(
+            QString("  ECG: лишние %1 байт в кадре").arg(p.size() % 3));
+      }
+
+      emit logMessage(QString("  ECG: %1 отсчётов").arg(count));
+      break;
+    }
     default:
       reason = "Неизвестный код ошибки";
       break;
@@ -323,4 +347,12 @@ void RingConnection::processFrame(const RingProtocol::Frame &frame) {
     emit logMessage("  Расшифровка этого типа пока не добавлена");
     break;
   }
+}
+
+void RingConnection::startEcg() {
+  sendCommand(0x0302, QByteArray(1, char(0x02)));
+}
+
+void RingConnection::stopEcg() {
+  sendCommand(0x0302, QByteArray(1, char(0x00)));
 }

@@ -26,10 +26,14 @@ int main(int argc, char *argv[]) {
   auto *scanButton = new QPushButton("Поиск устройств", &window);
   auto *connectButton = new QPushButton("Подключиться", &window);
   auto *disconnectButton = new QPushButton("Отключиться", &window);
+  auto *startButton = new QPushButton("Старт", &window);
+  auto *stopButton = new QPushButton("Стоп", &window);
 
   buttons->addWidget(scanButton);
   buttons->addWidget(connectButton);
   buttons->addWidget(disconnectButton);
+  buttons->addWidget(startButton);
+  buttons->addWidget(stopButton);
 
   auto *deviceList = new QListWidget(&window);
   auto *log = new QPlainTextEdit(&window);
@@ -153,6 +157,14 @@ int main(int argc, char *argv[]) {
     ring->disconnect();
   });
 
+  QObject::connect(startButton, &QPushButton::clicked, &window, [=]() {
+    appendLog("Старт получения данных");
+    ring->startEcg();
+  });
+  QObject::connect(stopButton, &QPushButton::clicked, &window, [=]() {
+    appendLog("Стоп получения данных");
+    ring->stopEcg();
+  });
   QObject::connect(ring, &RingConnection::connected, &window, [&]() {
     connecting = false;
     connected = true;

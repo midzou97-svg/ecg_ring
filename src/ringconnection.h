@@ -21,13 +21,15 @@ public:
   void connectTo(const QBluetoothDeviceInfo &deviceInfo);
   void sendCommand(quint16 dataType, const QByteArray &payload = {});
   void disconnect();
-
+  void startEcg();
+  void stopEcg();
 signals:
   void connected();
   void disconnected();
   void frameReceived(const RingProtocol::Frame &frame);
   void error(const QString &message);
   void logMessage(const QString &message);
+  void ecgSampleReceived(int sample);
 
 private slots:
   void onConnected();

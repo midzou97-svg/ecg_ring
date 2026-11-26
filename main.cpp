@@ -1,3 +1,5 @@
+#include "src/ecgplotwidget.h"
+#include "src/ringconnection.h"
 #include <QApplication>
 #include <QBluetoothAddress>
 #include <QBluetoothDeviceDiscoveryAgent>
@@ -10,8 +12,6 @@
 #include <QVBoxLayout>
 #include <QVector>
 #include <QWidget>
-
-#include "src/ringconnection.h"
 
 int main(int argc, char *argv[]) {
   QApplication app(argc, argv);
@@ -39,9 +39,19 @@ int main(int argc, char *argv[]) {
   auto *log = new QPlainTextEdit(&window);
   log->setReadOnly(true);
 
+  auto *plot = new EcgPlotWidget(&window);
+  plot->setSampleRate(250.0);
+  plot->setWindowSeconds(10.0);
+  plot->setMinimumHeight(250);
+
+  deviceList->setMaximumHeight(100);
+
   layout->addLayout(buttons);
   layout->addWidget(deviceList);
-  layout->addWidget(log);
+  layout->addWidget(plot, 3);
+  layout->addWidget(log, 1);
+  // layout->addWidget(deviceList);
+  // layout->addWidget(log);
 
   auto appendLog = [log](const QString &text) {
     log->appendPlainText(QDateTime::currentDateTime().toString("HH:mm:ss.zzz") +
@@ -90,7 +100,11 @@ int main(int argc, char *argv[]) {
                         .arg(QString::fromLatin1(it.value().toHex(' '))));
         }
       });
+  QObject::connect(ring, &RingConnection::ecgSampleReceived, plot,
+                   &EcgPlotWidget::addSample);
 
+  QObject::connect(startButton, &QPushButton::clicked, plot,
+                   &EcgPlotWidget::clear);
   QObject::connect(scanner, &QBluetoothDeviceDiscoveryAgent::finished, &window,
                    [=]() {
                      appendLog("Поиск завершён");

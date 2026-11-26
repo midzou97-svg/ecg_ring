@@ -10,7 +10,6 @@ class RingConnection : public QObject {
 public:
   explicit RingConnection(QObject *parent = nullptr);
 
-  // UUID из протокола
   static constexpr const wchar_t *ServiceUuid =
       L"be940000-7333-be46-b7ae-689e71722bd5";
   static constexpr const wchar_t *WriteUuid =
@@ -23,6 +22,7 @@ public:
   void disconnect();
   void startEcg();
   void stopEcg();
+
 signals:
   void connected();
   void disconnected();
@@ -44,6 +44,7 @@ private:
   void sendFrame(const QByteArray &frame);
   void runInitSequence();
   void processFrame(const RingProtocol::Frame &frame);
+  void processEcgPayload(const QByteArray &p);
 
 private:
   QLowEnergyController *m_controller = nullptr;
@@ -52,4 +53,8 @@ private:
   QLowEnergyCharacteristic m_notifyChar; // C_3
   QByteArray m_rxBuffer;
   bool m_ready = false;
+
+  // Цепочка запуска ЭКГ: 1..4 - шаги, 5 - поток идёт, -1 - неактивна
+  int m_ecgChainStep = -1;
+  quint32 m_ecgSampleCount = 0;
 };
